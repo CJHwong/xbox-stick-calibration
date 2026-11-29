@@ -23,13 +23,13 @@ fn bitmap(size: usize) -> Vec<u8> {
         bytes.extend(field.to_le_bytes());
     }
     for row in pixels.chunks_exact(size * 4).rev() {
-        for pixel in row.chunks_exact(4) {
+        for pixel in row.as_chunks::<4>().0 {
             bytes.extend([pixel[2], pixel[1], pixel[0], pixel[3]]);
         }
     }
     for row in pixels.chunks_exact(size * 4).rev() {
         let mut mask = vec![0; stride];
-        for (column, pixel) in row.chunks_exact(4).enumerate() {
+        for (column, pixel) in row.as_chunks::<4>().0.iter().enumerate() {
             if pixel[3] == 0 {
                 mask[column / 8] |= 0x80 >> (column % 8);
             }

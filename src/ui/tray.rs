@@ -277,7 +277,7 @@ fn bitmap_resource(size: usize, rgba: &[u8]) -> Vec<u8> {
     bitmap.extend(32_u16.to_le_bytes());
     bitmap.resize(40, 0);
     for row in rgba.chunks_exact(size * 4).rev() {
-        for pixel in row.chunks_exact(4) {
+        for pixel in row.as_chunks::<4>().0 {
             bitmap.extend([pixel[2], pixel[1], pixel[0], pixel[3]]);
         }
     }
