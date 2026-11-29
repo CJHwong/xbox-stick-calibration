@@ -30,7 +30,7 @@ fn theme(context: &egui::Context) {
     visuals.widgets.inactive.fg_stroke.color = Color32::from_rgb(196, 225, 199);
     visuals.widgets.hovered.fg_stroke.color = GREEN;
     visuals.widgets.active.fg_stroke.color = GREEN;
-    visuals.selection.stroke = Stroke::new(1.0, GREEN);
+    visuals.selection.stroke = Stroke::new(1.0_f32, GREEN);
     visuals.panel_fill = INK;
     visuals.window_fill = PANEL;
     visuals.extreme_bg_color = INK;
@@ -47,7 +47,7 @@ fn theme(context: &egui::Context) {
 pub(crate) fn control(text: &str) -> egui::Button<'_> {
     egui::Button::new(RichText::new(text).size(14.0))
         .frame(true)
-        .stroke(Stroke::new(1.0, EDGE))
+        .stroke(Stroke::new(1.0_f32, EDGE))
         .corner_radius(2)
         .min_size(egui::vec2(138.0, 32.0))
 }
@@ -66,10 +66,12 @@ fn gear(ui: &egui::Ui, response: egui::Response) {
             center + egui::vec2(angle.cos(), angle.sin()) * radius
         })
         .collect();
+    ui.painter().add(egui::Shape::closed_line(
+        outline,
+        Stroke::new(1.3_f32, color),
+    ));
     ui.painter()
-        .add(egui::Shape::closed_line(outline, Stroke::new(1.3, color)));
-    ui.painter()
-        .circle_stroke(center, 2.7, Stroke::new(1.3, color));
+        .circle_stroke(center, 2.7, Stroke::new(1.3_f32, color));
     response.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Button, true, "Options"));
     response.on_hover_text("Options");
 }
@@ -434,7 +436,7 @@ impl Window {
             });
         egui::Frame::new()
             .fill(PANEL)
-            .stroke(Stroke::new(1.0, EDGE))
+            .stroke(Stroke::new(1.0_f32, EDGE))
             .corner_radius(2)
             .inner_margin(14)
             .show(ui, |ui| {
@@ -834,13 +836,13 @@ fn legend(ui: &mut egui::Ui, name: &str, symbol: u8) {
                     rect.shrink(1.5),
                     2,
                     AMBER.gamma_multiply(0.3),
-                    Stroke::new(1.0, AMBER),
+                    Stroke::new(1.0_f32, AMBER),
                     egui::StrokeKind::Inside,
                 );
             }
             1 => {
                 ui.painter()
-                    .circle_stroke(rect.center(), 5.0, Stroke::new(1.7, AMBER));
+                    .circle_stroke(rect.center(), 5.0, Stroke::new(1.7_f32, AMBER));
             }
             _ => {
                 ui.painter().circle_filled(rect.center(), 4.0, GREEN);

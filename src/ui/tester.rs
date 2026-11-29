@@ -109,7 +109,7 @@ impl Tester {
     fn card() -> egui::Frame {
         egui::Frame::new()
             .fill(PANEL)
-            .stroke(Stroke::new(1.0, EDGE))
+            .stroke(Stroke::new(1.0_f32, EDGE))
             .inner_margin(12)
             .corner_radius(2)
     }
@@ -166,7 +166,7 @@ impl Tester {
                             rect,
                             2,
                             fill,
-                            Stroke::new(1.0, EDGE),
+                            Stroke::new(1.0_f32, EDGE),
                             egui::StrokeKind::Inside,
                         );
                         ui.painter().text(
