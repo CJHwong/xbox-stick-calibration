@@ -1,0 +1,119 @@
+name: Windows build and release
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build:
+    name: Check and build for Windows x64
+    runs-on: windows-2022
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Check the release version
+        if: github.ref_type == 'tag'
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          $package = (cargo metadata --format-version 1 --no-deps --locked | ConvertFrom-Json).packages[0]
+          if ($env:TAG -cne "v$($package.version)") {
+            throw "The tag must match the version in Cargo.toml."
+          }
+
+      - name: Select stable Rust
+        run: |
+          rustup default stable
+          rustup component add rustfmt clippy
+
+      - name: Cache Cargo downloads
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+          key: cargo-registry-${{ runner.os }}-${{ hashFiles('Cargo.lock') }}
+
+      - name: Verify formatting
+        run: cargo fmt --all -- --check
+
+      - name: Stage and verify signed driver installers
+        run: .\build-driver-bundle.ps1 -StageOnly
+
+      - name: Lint the standalone build
+        run: cargo clippy --release --locked --all-targets --no-default-features -- -D warnings
+
+      - name: Lint the bundled build
+        run: cargo clippy --release --locked --all-targets --all-features -- -D warnings
+
+      - name: Run tests
+        run: cargo test --release --locked --all-features
+
+      - name: Build the executable with driver installers
+        run: .\build-driver-bundle.ps1
+
+      - name: Prepare release files
+        if: github.ref_type == 'tag'
+        run: |
+          New-Item -ItemType Directory dist | Out-Null
+          Copy-Item target/release/xbox-stick-calibration.exe dist/XboxStickCalibration.exe
+          $hash = (Get-FileHash dist/XboxStickCalibration.exe -Algorithm SHA256).Hash.ToLowerInvariant()
+          Set-Content dist/XboxStickCalibration.exe.sha256 "$hash  XboxStickCalibration.exe" -Encoding ascii
+
+      - name: Save release files
+        if: github.ref_type == 'tag'
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-x64
+          path: dist/
+          if-no-files-found: error
+          retention-days: 7
+          overwrite: true
+
+  publish:
+    name: Publish GitHub Release
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-x64
+          path: dist
+
+      - name: Publish the executable and checksum
+        working-directory: dist
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          sha256sum --check XboxStickCalibration.exe.sha256
+          if draft=$(gh release view "$TAG" --repo "$REPO" --json isDraft --jq .isDraft); then
+            if [[ "$draft" == false ]]; then
+              echo "Release $TAG is already published."
+              exit 0
+            fi
+          else
+            gh release create "$TAG" --repo "$REPO" --verify-tag --draft \
+              --title "Xbox Stick Calibration $TAG" --generate-notes \
+              --notes "Download XboxStickCalibration.exe for 64-bit Windows. It includes the signed driver installers for Play."
+          fi
+          gh release upload "$TAG" --repo "$REPO" --clobber XboxStickCalibration.exe XboxStickCalibration.exe.sha256
+          gh release edit "$TAG" --repo "$REPO" --draft=false

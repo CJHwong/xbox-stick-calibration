@@ -2,6 +2,8 @@
 
 A native Windows app for testing an Xbox controller and calibrating both thumbsticks. Circle each stick against its rim, then release it. The app measures the resting center and the usable range in each direction.
 
+Download **XboxStickCalibration.exe** from the [latest GitHub release](https://github.com/CJHwong/xbox-stick-calibration/releases/latest). Each release includes a SHA-256 checksum.
+
 ## Use the controller
 
 1. Open **Calibration** and circle both sticks until all four sides show a check. Press **A** to save.
@@ -44,3 +46,7 @@ cargo test --locked --all-features
 The calibration math lives in `src/profile.rs` and `src/scan.rs`. The window, controller diagram, and tray live in `src/ui/`. Play and driver integration live in `src/play.rs`, `src/cloak.rs`, and `src/setup.rs`.
 
 The bundled drivers have their own upstream projects and licenses. [ViGEmBus](https://github.com/nefarius/ViGEmBus) and [HidHide](https://github.com/nefarius/HidHide).
+
+## Publish a release
+
+Update the package version in `Cargo.toml` and its entry in `Cargo.lock`. Push the change to `main`, then push a matching tag such as `v0.1.0`. GitHub Actions runs the Windows checks, builds the bundled executable, and publishes it with its checksum.
